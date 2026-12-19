@@ -1,0 +1,47 @@
+name: Build Ethereal
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '8'
+
+      - name: Compile Java sources
+        run: |
+          mkdir -p build/classes
+          find src -name "*.java" > sources.txt
+          javac -encoding UTF-8 -cp "lib/*" @sources.txt -d build/classes
+
+      - name: Package jar
+        run: |
+          jar cf build/Ethereal.jar -C build/classes .
+
+      - name: Copy runtime dependencies and resources
+        run: |
+          mkdir -p build/lib
+          cp -r lib/* build/lib/ 2>/dev/null || true
+          if [ -d resources ]; then
+            cp -r resources build/resources
+          fi
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ethereal-build-${{ github.sha }}
+          path: build/
+          retention-days: 30
