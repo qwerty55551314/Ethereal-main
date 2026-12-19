@@ -21,20 +21,27 @@ jobs:
           distribution: 'temurin'
           java-version: '8'
 
+      - name: Build classpath (exclude sources/javadoc jars)
+        run: |
+          CLASSPATH=$(find lib -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' -printf '%p:')
+          echo "CLASSPATH=${CLASSPATH%:}" >> $GITHUB_ENV
+
       - name: Compile Java sources
         run: |
           mkdir -p build/classes
-          find src -name "*.java" > sources.txt
-          javac -encoding UTF-8 -cp "lib/*" @sources.txt -d build/classes
+          javac -encoding UTF-8 -sourcepath src -cp "$CLASSPATH" -d build/classes $(find src -name "*.java")
 
       - name: Package jar
         run: |
           jar cf build/Ethereal.jar -C build/classes .
 
-      - name: Copy runtime dependencies and resources
+      - name: Copy runtime dependencies
         run: |
           mkdir -p build/lib
-          cp -r lib/* build/lib/ 2>/dev/null || true
+          find lib -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' -exec cp {} build/lib/ \;
+
+      - name: Copy resources if present
+        run: |
           if [ -d resources ]; then
             cp -r resources build/resources
           fi
